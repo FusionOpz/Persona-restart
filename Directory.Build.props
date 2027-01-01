@@ -1,0 +1,21 @@
+<Project>
+  <!-- Shared settings for every project in Persona.slnx. See docs/adr/0007-build-tooling-and-validation.md. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Analyzer rule set is pinned to .NET 10 so newer SDKs do not silently add new warnings. -->
+    <AnalysisLevel>10.0</AnalysisLevel>
+    <AnalysisMode>Recommended</AnalysisMode>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <Deterministic>true</Deterministic>
+    <Authors>Persona contributors</Authors>
+    <Product>Persona</Product>
+    <VersionPrefix>0.1.0</VersionPrefix>
+    <VersionSuffix>p0</VersionSuffix>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+</Project>

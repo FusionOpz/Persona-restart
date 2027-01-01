@@ -1,0 +1,25 @@
+# Development dependencies only. KoboldCpp runs natively on Windows and Ollama (optional) in WSL2;
+# neither is started here. Copy .env.example to .env and set a local password first.
+name: persona-dev
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: persona
+      POSTGRES_USER: persona
+      POSTGRES_PASSWORD: ${PERSONA_POSTGRES_PASSWORD:?Set PERSONA_POSTGRES_PASSWORD in .env}
+    ports:
+      # Bound to loopback only. 5434 avoids clashing with other local PostgreSQL instances.
+      - "127.0.0.1:${PERSONA_POSTGRES_PORT:-5434}:5432"
+    volumes:
+      - persona-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U persona -d persona"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  persona-postgres-data:

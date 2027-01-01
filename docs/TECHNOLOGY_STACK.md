@@ -16,7 +16,7 @@ This stack is a **recommended target**, not a claim that every dependency is alr
 |---|---|---|
 | Language and runtime | C# / .NET 10 | Pin the new SDK with `global.json` |
 | Web/backend | ASP.NET Core | Application host, APIs, authentication, orchestration |
-| UI | Blazor Web App, interactive server rendering initially | Reuse current Blazor work; responsive character-first UX |
+| UI | Blazor Web App, interactive server rendering initially | New clean-slate Blazor UI; responsive character-first UX |
 | Live updates | Blazor interactivity; SignalR or SSE for dedicated generation streams | Avoid polling for chat tokens/job status; choose per transport |
 | Persistence | PostgreSQL + EF Core 10 + Npgsql provider | Transactional application data and migrations |
 | Semantic memory | pgvector extension in PostgreSQL | Vector search alongside relational memory; optional until P5 |
@@ -30,7 +30,7 @@ This stack is a **recommended target**, not a claim that every dependency is alr
 | Telemetry | `ILogger`, OpenTelemetry traces/metrics, health checks | Trace inference/job failures without exposing private messages |
 | Tests | xUnit, ASP.NET Core integration tests, PostgreSQL integration environment | Unit, persistence, authorization, API and end-to-end checks |
 | Deployment | Docker Compose initially; Linux containers, reverse proxy/TLS | Local development and single-host deployment first |
-| CI | GitHub Actions or existing repository CI | Restore, format, build, tests, migration validation, container checks |
+| CI | GitHub Actions (`.github/workflows/ci.yml`) | Restore, format, build, tests, migration validation, container checks |
 
 ### External documentation supporting compatibility and feasibility
 
@@ -137,14 +137,14 @@ Names are conceptual. Before adding tables, design these concepts for the new sc
 2. Establish a new baseline with no assumed implemented authentication, chat, memory, avatar or image features.
 3. Verify selected .NET/EF/Npgsql version compatibility and record pinned versions.
 4. Verify KoboldCpp version, text chat/streaming endpoints, image model loading, `/sdapi/v1/txt2img` and `/sdapi/v1/img2img` behavior, and image editing/reference support using real test requests. Do not assume the selected models are installed. Check optional fallback providers only if needed.
-5. Decide whether existing job persistence is sufficient; add worker only for a demonstrated gap.
+5. Design durable job persistence for the new schema (ADR-0004); add a separate worker process only for a demonstrated gap.
 6. Produce ADRs for provider abstraction, image jobs, asset storage and memory scoping.
 7. Run new solution restore/build/tests and record exact results; do not claim checks not executed.
 8. Propose a minimal first vertical slice: create character -> generate/select avatar -> chat -> trigger image -> reload persistent state.
 
 ## 10. Engineering Workflow
 
-For each increment: define acceptance criteria, implement integrated changes, add tests and migrations, run formatting/build/tests, update documentation/changelog/roadmap, list changed files, report verification and untested environments, and suggest a Git commit message. Do not silently replace the existing architecture or advance milestones before their exit criteria pass.
+For each increment: define acceptance criteria, implement integrated changes, add tests and migrations, run formatting/build/tests, update documentation/changelog/roadmap, list changed files, report verification and untested environments, and suggest a Git commit message. Do not silently replace the architecture established by the ADRs in `docs/adr/`, or advance milestones before their exit criteria pass.
 
 **Suggested commit:** `docs: standardize Persona inference on KoboldCpp for text and images`
 

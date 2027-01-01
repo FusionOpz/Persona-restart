@@ -1,0 +1,161 @@
+@page "/"
+@attribute [StreamRendering]
+@using System.Reflection
+@using Microsoft.Extensions.Diagnostics.HealthChecks
+@using Microsoft.Extensions.Options
+@using Persona.Application.Inference
+@using Persona.Infrastructure
+@inject HealthCheckService HealthChecks
+@inject IEnumerable<IProviderHealthCheck> ProviderChecks
+@inject IOptions<InferenceRoutingOptions> Routing
+@inject IHostEnvironment HostEnvironment
+
+<PageTitle>Status · Persona</PageTitle>
+
+<section class="intro" aria-labelledby="intro-heading">
+    <h1 id="intro-heading">Persona</h1>
+    <p class="lede">A character-first conversational AI platform, rebuilt from a clean foundation.</p>
+    <p class="notice" role="note">
+        <strong>No AI features are available yet.</strong>
+        This foundation build (milestone P0) provides the web host, database plumbing and provider diagnostics.
+        Character creation, the Avatar Studio, conversations and scene images arrive in later milestones.
+    </p>
+</section>
+
+<section aria-labelledby="system-heading">
+    <h2 id="system-heading">System status</h2>
+    <table class="status-table">
+        <caption class="visually-hidden">Application and dependency status</caption>
+        <thead>
+            <tr><th scope="col">Component</th><th scope="col">Status</th><th scope="col">Details</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <th scope="row">Web application</th>
+                <td><StatusBadge Label="Running" Tone="ok" /></td>
+                <td>Version @AppVersion · @HostEnvironment.EnvironmentName environment</td>
+            </tr>
+            <tr>
+                <th scope="row">PostgreSQL</th>
+                @if (_database is not { } database)
+                {
+                    <td><StatusBadge Label="Checking…" Tone="pending" /></td>
+                    <td></td>
+                }
+                else
+                {
+                    <td><StatusBadge Label="@database.Status.ToString()" Tone="@ToneFor(database.Status)" /></td>
+                    <td>@database.Description</td>
+                }
+            </tr>
+        </tbody>
+    </table>
+    <p class="hint">
+        Machine-readable endpoints: <a href="/health">/health</a> (liveness) and
+        <a href="/health/ready">/health/ready</a> (readiness).
+    </p>
+</section>
+
+<section aria-labelledby="providers-heading">
+    <h2 id="providers-heading">Inference providers</h2>
+    <p>Read-only diagnostics. This page never calls generation endpoints.</p>
+    <div class="table-scroll">
+        <table class="status-table">
+            <caption class="visually-hidden">Inference provider diagnostics</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Provider</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Version</th>
+                    <th scope="col">Reported capabilities</th>
+                    <th scope="col">Text model</th>
+                    <th scope="col">Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (_providers is null)
+                {
+                    <tr><td colspan="6"><StatusBadge Label="Checking…" Tone="pending" /></td></tr>
+                }
+                else
+                {
+                    @foreach (var report in _providers)
+                    {
+                        <tr>
+                            <th scope="row">@report.ProviderName</th>
+                            <td><StatusBadge Label="@report.Status.ToString()" Tone="@ToneFor(report.Status)" /></td>
+                            <td>@(report.Version ?? "—")</td>
+                            <td>@(report.Capabilities == ProviderCapabilities.None ? "—" : report.Capabilities.ToString())</td>
+                            <td>@(report.TextModel ?? "—")</td>
+                            <td>
+                                @report.Detail
+                                @if (report.ErrorCategory is { } category)
+                                {
+                                    <span class="error-category">(@category)</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <h3>Operation routing</h3>
+    <table class="status-table status-table--compact">
+        <caption class="visually-hidden">Configured provider for each inference operation</caption>
+        <thead>
+            <tr><th scope="col">Operation</th><th scope="col">Provider</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var operation in Enum.GetValues<InferenceOperation>())
+            {
+                <tr>
+                    <th scope="row">@operation</th>
+                    <td>@(Routing.Value.GetProvider(operation) ?? "Not routed")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>
+
+@code {
+    private static readonly string AppVersion = ResolveVersion();
+
+    private HealthReportEntry? _database;
+    private IReadOnlyList<ProviderHealthReport>? _providers;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var databaseTask = HealthChecks.CheckHealthAsync(
+            registration => registration.Tags.Contains(DependencyInjection.ReadinessTag));
+        var providerTask = Task.WhenAll(ProviderChecks.Select(check => check.CheckAsync(CancellationToken.None)));
+
+        await Task.WhenAll(databaseTask, providerTask);
+
+        var databaseReport = await databaseTask;
+        _database = databaseReport.Entries.Values.FirstOrDefault();
+        _providers = await providerTask;
+    }
+
+    private static string ToneFor(HealthStatus status) => status switch
+    {
+        HealthStatus.Healthy => "ok",
+        HealthStatus.Degraded => "warn",
+        _ => "error",
+    };
+
+    private static string ToneFor(ProviderStatus status) => status switch
+    {
+        ProviderStatus.Available => "ok",
+        ProviderStatus.Degraded => "warn",
+        ProviderStatus.Disabled => "muted",
+        _ => "error",
+    };
+
+    private static string ResolveVersion()
+    {
+        var informational = typeof(Home).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        return informational?.Split('+')[0] ?? "unknown";
+    }
+}

@@ -1,0 +1,11 @@
+@* Status is conveyed by text as well as colour so it remains accessible. *@
+<span class="status-badge status-badge--@Tone">@Label</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    /// <summary>One of: ok, warn, error, muted, pending.</summary>
+    [Parameter]
+    public string Tone { get; set; } = "muted";
+}

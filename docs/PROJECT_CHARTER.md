@@ -24,7 +24,7 @@ Build **Persona**, an original, character-first conversational AI platform inspi
 7. **Avatar generator:** Generate, upload, refine, compare, and select character avatars; use the selected visual identity as reference for scene imagery.
 8. **Multi-character/world direction:** Preserve support for multiple characters sharing scenes and worlds, including characters entering or leaving scenes.
 9. **Provider independence:** Keep text and image generation behind replaceable interfaces, with local and hosted backends possible.
-10. **Web-first architecture:** Continue the existing ASP.NET Core/.NET 10 and Blazor direction unless repository inspection reveals a compelling migration reason.
+10. **Web-first architecture:** Build the new clean-slate solution on ASP.NET Core/.NET 10 and Blazor (see `docs/adr/0001-clean-slate-modular-monolith.md`). Earlier Persona code is not a baseline.
 
 ### Explicitly not required
 
@@ -126,7 +126,7 @@ Start a **new clean-slate Persona solution**; historical source is reference onl
 ## 7. Delivery Roadmap
 
 ### P0: Clean-slate foundation and alignment
-Inventory the current solution, capabilities, tests, dependencies, data model, and gaps against this charter. Build the new solution foundation and produce a phased implementation plan and ADRs for significant choices.
+Create the new solution, tests, configuration and documentation from zero. No old code or data is imported or migrated; Git history is retained as an archive only. Validate the build/test baseline and the KoboldCpp (text and image) and optional Ollama providers. Produce a phased implementation plan (`docs/PHASED_MILESTONE_PLAN.md`) and ADRs for significant choices.
 
 **Exit:** New runnable solution, reproducible build/tests, initial architecture decisions and prioritized backlog.
 
@@ -192,7 +192,7 @@ When implementing work under this charter:
 1. **Read the repository first.** Do not invent existing files, claim tests ran without running them, or rewrite working subsystems without justification.
 2. **Implement one bounded milestone task at a time.** State scope, impacted components, dependencies, and acceptance tests.
 3. **Deliver complete integrated changes**, not disconnected examples. Include migrations, DI registration, UI wiring, tests, and documentation when affected.
-4. **Preserve compatibility and existing data.** Use explicit migrations and upgrade paths for schema changes.
+4. **Protect data created by the new implementation.** Use explicit, reviewed migrations and upgrade paths for schema changes. No compatibility with the pre-restart codebase or database is required.
 5. **Keep providers replaceable** and keep prompts/configuration outside domain entities where appropriate.
 6. **Test behavior**, including successful flows, invalid inputs, authorization, cancellation, retries, and persistence across restart.
 7. **Report exactly what was verified:** commands run, pass/fail results, and environment-dependent checks not executed.
