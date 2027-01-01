@@ -1,0 +1,27 @@
+@inherits LayoutComponentBase
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+    <div class="site-header__inner">
+        <a class="brand" href="/" aria-label="Persona home">
+            <span class="brand__mark" aria-hidden="true">P</span>
+            <span class="brand__name">Persona</span>
+        </a>
+        <span class="build-badge" title="Current milestone">P0 · foundation</span>
+    </div>
+</header>
+
+<main id="main" class="site-main" tabindex="-1">
+    @Body
+</main>
+
+<footer class="site-footer">
+    <p>Persona is an original, character-first conversational AI project. This build contains infrastructure only.</p>
+</footer>
+
+<div id="blazor-error-ui" data-nosnippet role="alert">
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <button type="button" class="dismiss" aria-label="Dismiss">×</button>
+</div>

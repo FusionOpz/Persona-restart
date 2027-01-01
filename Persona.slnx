@@ -1,0 +1,18 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Persona.Domain/Persona.Domain.csproj" />
+    <Project Path="src/Persona.Application/Persona.Application.csproj" />
+    <Project Path="src/Persona.Infrastructure/Persona.Infrastructure.csproj" />
+    <Project Path="src/Persona.Web/Persona.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Persona.Tests/Persona.Tests.csproj" />
+    <Project Path="tests/Persona.IntegrationTests/Persona.IntegrationTests.csproj" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+  </Folder>
+</Solution>
