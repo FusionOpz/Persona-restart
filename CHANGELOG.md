@@ -53,6 +53,8 @@ All notable changes to Persona are documented here. The format follows
 - `scripts/Test-KoboldCpp.ps1` now checks `/v1/images/edits` as a second reference-generation path, reports
   reasoning-stream chunks, and fails on empty images instead of reporting 0-byte "success".
 
+- GitHub Actions CI (ubuntu, .NET 10 SDK, PostgreSQL tests required) passed on the P0 pull request.
+
 ### Known issues
 - KoboldCpp image generation is not yet repeatable on the current GPU/model configuration (P0-11, blocks P1).
 - The .NET 10 SDK is not installed on the workstation; `global.json` rolls forward to the installed SDK 11. CI

@@ -28,7 +28,7 @@ Verified 2027-01-01 on the primary Windows 11 workstation. See the CHANGELOG for
 |---|---|---|---|
 | P0-1 | New solution from zero; no old code or data imported | Repository held only docs at `a76fcaa`; new `Persona.slnx` with 6 projects (ADR-0001) | ✅ Passed |
 | P0-2 | Consistent build settings: nullable, analyzers, formatting, central packages, SDK pin | `Directory.Build.props`, `.editorconfig`, `Directory.Packages.props`, `global.json` (ADR-0007) | ✅ Passed |
-| P0-3 | Reproducible restore/format/build/test | `scripts/validate.ps1` and CI workflow; local run passed | ✅ Passed locally. CI not yet run on GitHub. |
+| P0-3 | Reproducible restore/format/build/test | `scripts/validate.ps1` and CI workflow; local run passed | ✅ Passed (local and GitHub Actions run 53091257909, .NET 10 SDK, Docker-backed tests required) |
 | P0-4 | Minimal runnable web app with status page and health endpoints | `/`, `/health`, `/health/ready`; ran against migrated PostgreSQL and live KoboldCpp | ✅ Passed |
 | P0-5 | Provider contracts at the application boundary; separate KoboldCpp and Ollama configuration; no full inference | `Persona.Application/Inference`; `Inference:KoboldCpp`, `Inference:Ollama`, `Inference:Routing` (ADR-0002) | ✅ Passed |
 | P0-6 | Persona runs with Ollama disabled (AT-14, first half) | Default configuration; integration tests run with Ollama disabled | ✅ Passed |
@@ -48,8 +48,7 @@ Verified 2027-01-01 on the primary Windows 11 workstation. See the CHANGELOG for
    text model; `--sdoffloadcpu`, `--sdvramlimit` or `--sdvaeauto`; or a separate KoboldCpp instance for images.
    Record the working configuration, VRAM use and latency. Also note that MOSS-Image currently works for reference
    edits only through `/v1/images/edits`, not `/sdapi/v1/img2img` (ADR-0002).
-2. **P0-3:** push the branch and confirm the GitHub Actions workflow passes on a .NET 10 SDK.
-3. Record the decisions that depend on the P0-11 result: whether text and images share one KoboldCpp instance,
+2. Record the decisions that depend on the P0-11 result: whether text and images share one KoboldCpp instance,
    and the image model/licence candidate for P1.
 
 ### Open decisions carried forward (not P0 blockers)
