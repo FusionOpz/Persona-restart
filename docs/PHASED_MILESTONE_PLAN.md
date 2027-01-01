@@ -10,7 +10,7 @@ before the previous exit gate passes, unless a documented decision says otherwis
 
 | Phase | Goal | Key requirements | Exit gate | Status |
 |---|---|---|---|---|
-| **P0** | Clean-slate foundation and infrastructure validation | FR-10.1 (config), FR-10.4 (optional Ollama), NFR-01, NFR-05, NFR-07, NFR-08 | Runnable host; reproducible build/tests; migration strategy; ADRs; documented provider checks | **Code and automated checks pass. One environment item is open (KoboldCpp image generation); see below.** |
+| **P0** | Clean-slate foundation and infrastructure validation | FR-10.1 (config), FR-10.4 (optional Ollama), NFR-01, NFR-05, NFR-07, NFR-08 | Runnable host; reproducible build/tests; migration strategy; ADRs; documented provider checks | **Code and automated checks pass. One environment item is open (repeatable KoboldCpp image generation); see below.** |
 | P1 | Character creation and Avatar Studio | FR-01.1–.2 (foundation), FR-03, FR-04, FR-10.3, AT-01–03, AT-15 | Generate/select an avatar, restart, reopen the same canonical identity | Not started |
 | P2 | Persistent streaming conversations and user personas | FR-02, FR-05, FR-10.2, AT-04, AT-05, AT-08 | Resume a thread after restart with the correct character and persona | Not started |
 | P3 | Automatic conversational images | FR-06, AT-06, AT-07, AT-09, AT-16 | A scene event yields one image without blocking chat; routine chat does not flood | Not started |
@@ -36,16 +36,18 @@ Verified 2027-01-01 on the primary Windows 11 workstation. See the CHANGELOG for
 | P0-8 | Starter tests for the foundation | 42 unit + 9 integration tests pass; 2 opt-in live tests | ✅ Passed |
 | P0-9 | ADRs, milestone plan, changelog; clean-slate wording reconciled | `docs/adr/`, this file, `CHANGELOG.md`, charter/stack/outline amendments | ✅ Passed |
 | P0-10 | KoboldCpp text: reachable, model loaded, chat and streaming work | `scripts/Test-KoboldCpp.ps1 -IncludeGeneration`: KoboldCpp 1.126.2; non-streaming and SSE streaming chat succeeded | ✅ Passed (with a reasoning-model finding, ADR-0002) |
-| P0-11 | KoboldCpp images: txt2img and img2img produce images | `txt2img=true` and image model listed, but generation returned **empty images** (`total_img_gens=0`). Likely VRAM exhaustion while the 27B text model is loaded. img2img not reached. | ❌ **Failed (environment)** |
+| P0-11 | KoboldCpp images: text-to-image and reference-conditioned generation produce images, repeatably | Run 1: empty images (`total_img_gens=0`; the image model could not run while the 27B text model was loaded). Run 2, after a KoboldCpp reconfiguration by the user: **txt2img succeeded** (256×256, 8 steps, about 7.1 s, valid PNG). `/sdapi/v1/img2img` returned empty images for every payload variant, but **`/v1/images/edits` (multipart, reference image) succeeded** (about 7.7 s, valid PNG). After that, every image request (txt2img included) returned empty output in under 1 s with `total_img_gens` stuck at 4. Cause unknown; the KoboldCpp console is needed. | ⚠️ **Partial: each path worked at least once, not yet repeatable** |
 | P0-12 | Optional Ollama connectivity tested separately | Live probe: Ollama 0.40.26 reachable from Windows, 1 model installed | ✅ Passed (reachability only; chat/embeddings not exercised) |
 
 ### Remaining before P1 may start
 
-1. **P0-11:** make KoboldCpp image generation work on the target GPU, then re-run
-   `pwsh ./scripts/Test-KoboldCpp.ps1 -IncludeGeneration` until `txt2img` and `img2img` pass. Options, in order of
-   simplicity: load a smaller text model alongside the image model; enable `--sdoffloadcpu`, `--sdvramlimit` or
-   `--sdvaeauto`; run a separate KoboldCpp instance for images (time-sharing the GPU); or confirm that
-   MOSS-Image has all required components. Record the working configuration, VRAM use and latency.
+1. **P0-11:** make KoboldCpp image generation **repeatable** on the target GPU. Check the KoboldCpp console for
+   the error behind the empty outputs that followed the first `/v1/images/edits` call, then re-run
+   `pwsh ./scripts/Test-KoboldCpp.ps1 -IncludeGeneration` until `txt2img` and `Reference generation` both pass on
+   at least three consecutive runs. If VRAM contention is the cause, options in order of simplicity are: a smaller
+   text model; `--sdoffloadcpu`, `--sdvramlimit` or `--sdvaeauto`; or a separate KoboldCpp instance for images.
+   Record the working configuration, VRAM use and latency. Also note that MOSS-Image currently works for reference
+   edits only through `/v1/images/edits`, not `/sdapi/v1/img2img` (ADR-0002).
 2. **P0-3:** push the branch and confirm the GitHub Actions workflow passes on a .NET 10 SDK.
 3. Record the decisions that depend on the P0-11 result: whether text and images share one KoboldCpp instance,
    and the image model/licence candidate for P1.

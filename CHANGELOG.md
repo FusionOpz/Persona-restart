@@ -47,7 +47,13 @@ All notable changes to Persona are documented here. The format follows
   loaded, so img2img was not reached.
 - Live Ollama 0.40.26 (optional) reachability probe passed.
 
+- Re-check after a KoboldCpp reconfiguration: txt2img succeeded (valid PNG, about 7.1 s).
+  `/sdapi/v1/img2img` returned empty images, while `/v1/images/edits` with a reference image succeeded (about
+  7.7 s). Later image requests then all returned empty output.
+- `scripts/Test-KoboldCpp.ps1` now checks `/v1/images/edits` as a second reference-generation path, reports
+  reasoning-stream chunks, and fails on empty images instead of reporting 0-byte "success".
+
 ### Known issues
-- KoboldCpp image generation does not yet work on the current model configuration (P0-11, blocks P1).
+- KoboldCpp image generation is not yet repeatable on the current GPU/model configuration (P0-11, blocks P1).
 - The .NET 10 SDK is not installed on the workstation; `global.json` rolls forward to the installed SDK 11. CI
   uses the .NET 10 SDK.

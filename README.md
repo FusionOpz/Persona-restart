@@ -116,7 +116,7 @@ dotnet test Persona.slnx
 
 ```powershell
 pwsh ./scripts/Test-KoboldCpp.ps1                      # read-only: version, text model, image model
-pwsh ./scripts/Test-KoboldCpp.ps1 -IncludeGeneration   # + chat, streaming chat, txt2img, img2img (256x256)
+pwsh ./scripts/Test-KoboldCpp.ps1 -IncludeGeneration   # + chat, streaming chat, txt2img, img2img / image edits (256x256)
 
 $env:PERSONA_LIVE_KOBOLDCPP_URL = "http://127.0.0.1:5001/"
 $env:PERSONA_LIVE_OLLAMA_URL    = "http://127.0.0.1:11434/"

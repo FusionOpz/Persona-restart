@@ -51,11 +51,19 @@ protect its image endpoints. Model output is untrusted.
   `delta.reasoning_content` and the reply as `delta.content`. The P2 chat adapter **must** normalize both forms.
   Hidden reasoning must never be persisted or shown as character dialogue by default, and token budgets must
   allow for reasoning tokens.
-- **P0 live finding:** `/sdapi/v1/txt2img` and `/v1/images/generations` returned HTTP 200 with an **empty** image,
-  and `total_img_gens` stayed `0`, while the 27B text model shared a 12 GB GPU. The likely cause is VRAM
-  exhaustion. The P1 image adapter must treat empty or non-image payloads as `MalformedResponse`. GPU contention
-  may require a smaller text model, image offload settings, or a separate KoboldCpp image instance. Domain
-  contracts do not change in any of these cases.
+- **P0 live finding (image model MOSS-Image-SFT-Q8_0):**
+  - KoboldCpp reports failed image generations as **HTTP 200 with an empty image** on both `/sdapi/v1/*` and
+    `/v1/images/*`. The P1 image adapter must treat empty or non-image payloads as `MalformedResponse`, and a job
+    must never be marked successful without a validated asset.
+  - `/sdapi/v1/txt2img` produced images (256×256, 8 steps, about 7 s) once the KoboldCpp configuration was fixed.
+  - `/sdapi/v1/img2img` never produced an image with this model. **`/v1/images/edits` (multipart with a
+    reference image) did.** This model behaves as an instruction-edit model, so the P1 adapter implements
+    reference-conditioned generation through `/v1/images/edits`, selected by a configuration setting, with
+    `img2img` as an alternative for models that support it. `ImageGenerationRequest.Reference` in the
+    application contract is unchanged.
+  - Image output became unreliable (empty results, no new generations counted) after the edits call. GPU
+    contention with the 27B text model is a likely cause. Options are a smaller text model, image offload
+    settings, or a separate KoboldCpp image instance; none of them change domain contracts.
 
 ## Verification
 

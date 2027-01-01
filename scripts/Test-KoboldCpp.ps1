@@ -7,7 +7,8 @@
       GET /api/extra/version, GET /v1/models, GET /sdapi/v1/sd-models
     With -IncludeGeneration it also sends small real requests (uses the GPU):
       POST /v1/chat/completions (non-streaming and streaming)
-      POST /sdapi/v1/txt2img and POST /sdapi/v1/img2img (256x256, few steps)
+      POST /sdapi/v1/txt2img, POST /sdapi/v1/img2img and POST /v1/images/edits (256x256, few steps)
+    Reference-conditioned generation passes if either img2img or the edits endpoint returns an image.
     Generated images are written to artifacts/provider-checks/ (git-ignored) for visual inspection.
 
     Run it against loopback/private endpoints only. KoboldCpp's --password does not protect image endpoints.
@@ -184,6 +185,10 @@ if ($IncludeGeneration -and $version.txt2img) {
     catch { Add-Result 'txt2img' 'FAIL' $_.Exception.Message }
 
     if ($initImage) {
+        # Reference-conditioned generation has two API paths. Some image models (e.g. instruction-edit models)
+        # only work through one of them, so each is reported separately and at least one must succeed.
+        $referencePaths = @{}
+
         try {
             $img = Measure-Call {
                 Invoke-Kobold POST 'sdapi/v1/img2img' @{
@@ -194,18 +199,51 @@ if ($IncludeGeneration -and $version.txt2img) {
                 }
             }
             $saved = Save-Image $img.Value.images[0] 'img2img.png'
+            $referencePaths['img2img'] = $saved.IsPng
             $status = if ($saved.IsPng) { 'PASS' } else { 'WARN' }
-            Add-Result 'img2img' $status ("{0} ms; {1} bytes; png={2}; saved {3}" -f $img.Ms, $saved.Bytes, $saved.IsPng, $saved.Path)
+            Add-Result 'img2img (A1111)' $status ("{0} ms; {1} bytes; png={2}; saved {3}" -f $img.Ms, $saved.Bytes, $saved.IsPng, $saved.Path)
         }
-        catch { Add-Result 'img2img' 'FAIL' $_.Exception.Message }
+        catch { Add-Result 'img2img (A1111)' 'WARN' $_.Exception.Message }
+
+        $client = [System.Net.Http.HttpClient]::new()
+        try {
+            $client.Timeout = [TimeSpan]::FromSeconds($TimeoutSec)
+            if ($ApiKey) { $client.DefaultRequestHeaders.Authorization = [System.Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer', $ApiKey) }
+            $form = [System.Net.Http.MultipartFormDataContent]::new()
+            $imagePart = [System.Net.Http.ByteArrayContent]::new([Convert]::FromBase64String($initImage))
+            $imagePart.Headers.ContentType = [System.Net.Http.Headers.MediaTypeHeaderValue]::new('image/png')
+            $form.Add($imagePart, 'image', 'reference.png')
+            $form.Add([System.Net.Http.StringContent]::new('make the circle blue, keep everything else the same'), 'prompt')
+            $form.Add([System.Net.Http.StringContent]::new('256x256'), 'size')
+            $form.Add([System.Net.Http.StringContent]::new('b64_json'), 'response_format')
+            $watch = [Diagnostics.Stopwatch]::StartNew()
+            $response = $client.PostAsync([Uri]::new($BaseUrl, 'v1/images/edits'), $form).GetAwaiter().GetResult()
+            $text = $response.Content.ReadAsStringAsync().GetAwaiter().GetResult()
+            $watch.Stop()
+            [void]$response.EnsureSuccessStatusCode()
+            $saved = Save-Image (($text | ConvertFrom-Json).data[0].b64_json) 'image-edit.png'
+            $referencePaths['edits'] = $saved.IsPng
+            $status = if ($saved.IsPng) { 'PASS' } else { 'WARN' }
+            Add-Result 'Image edit (OpenAI)' $status ("{0} ms; {1} bytes; png={2}; saved {3}" -f `
+                    [int]$watch.Elapsed.TotalMilliseconds, $saved.Bytes, $saved.IsPng, $saved.Path)
+        }
+        catch { Add-Result 'Image edit (OpenAI)' 'WARN' $_.Exception.Message }
+        finally { $client.Dispose() }
+
+        if ($referencePaths.Values -notcontains $true) {
+            Add-Result 'Reference generation' 'FAIL' 'Neither /sdapi/v1/img2img nor /v1/images/edits produced an image.'
+        }
+        else {
+            Add-Result 'Reference generation' 'PASS' ("Working path(s): {0}" -f (($referencePaths.GetEnumerator() | Where-Object Value | ForEach-Object Key) -join ', '))
+        }
     }
     else {
-        Add-Result 'img2img' 'SKIP' 'Needs a successful txt2img result as the reference image.'
+        Add-Result 'Reference generation' 'SKIP' 'Needs a successful txt2img result as the reference image.'
     }
 }
 
 if (-not $IncludeGeneration) {
-    Add-Result 'Generation checks' 'SKIP' 'Re-run with -IncludeGeneration to test chat streaming, txt2img and img2img.'
+    Add-Result 'Generation checks' 'SKIP' 'Re-run with -IncludeGeneration to test chat streaming, txt2img, img2img and image edits.'
 }
 
 $results | Format-Table -AutoSize -Wrap
